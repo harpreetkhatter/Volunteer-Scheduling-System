@@ -286,7 +286,11 @@ export default function ProgramDetailClient({ programId, user }) {
         )}
       </section>
 
-      <ProgramShifts programId={programId} isCoordinator={isCoordinator} />
+      <ProgramShifts
+        programId={programId}
+        currentUser={user}
+        members={members}
+      />
     </main>
   );
 }

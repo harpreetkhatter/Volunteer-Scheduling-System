@@ -40,3 +40,15 @@ CREATE TABLE IF NOT EXISTS shifts (
 
 CREATE INDEX IF NOT EXISTS idx_shifts_program_date
   ON shifts (program_id, shift_date, start_time);
+
+CREATE TABLE IF NOT EXISTS signups (
+  id SERIAL PRIMARY KEY,
+  shift_id INTEGER NOT NULL REFERENCES shifts(id) ON DELETE CASCADE,
+  volunteer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_by INTEGER NOT NULL REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (shift_id, volunteer_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_signups_volunteer
+  ON signups (volunteer_id);

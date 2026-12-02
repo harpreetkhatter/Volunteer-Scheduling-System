@@ -41,19 +41,29 @@ export async function GET(request, { params }) {
     }
 
     const result = await pool.query(
-      `SELECT id,
-              program_id,
-              TO_CHAR(shift_date, 'YYYY-MM-DD') AS shift_date,
-              TO_CHAR(start_time, 'HH24:MI') AS start_time,
-              duration_minutes,
-              location,
-              required_headcount,
-              is_closed,
-              closed_at,
-              0::int AS signup_count
-       FROM shifts
-       WHERE program_id = $1
-       ORDER BY shift_date ASC, start_time ASC`,
+      `SELECT s.id,
+              s.program_id,
+              TO_CHAR(s.shift_date, 'YYYY-MM-DD') AS shift_date,
+              TO_CHAR(s.start_time, 'HH24:MI') AS start_time,
+              s.duration_minutes,
+              s.location,
+              s.required_headcount,
+              s.is_closed,
+              s.closed_at,
+              COUNT(su.id)::int AS signup_count,
+              COALESCE(
+                JSON_AGG(
+                  JSON_BUILD_OBJECT('volunteer_id', u.id, 'name', u.name)
+                  ORDER BY u.name ASC
+                ) FILTER (WHERE su.id IS NOT NULL),
+                '[]'::json
+              ) AS signups
+       FROM shifts s
+       LEFT JOIN signups su ON su.shift_id = s.id
+       LEFT JOIN users u ON u.id = su.volunteer_id
+       WHERE s.program_id = $1
+       GROUP BY s.id
+       ORDER BY s.shift_date ASC, s.start_time ASC`,
       [programId]
     );
 

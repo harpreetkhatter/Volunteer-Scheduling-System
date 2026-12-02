@@ -47,3 +47,23 @@ export function validateShiftInput(body) {
     },
   };
 }
+
+function toEpochMs(shiftDate, startTime) {
+  const [year, month, day] = shiftDate.split("-").map(Number);
+  const [hour, minute] = startTime.split(":").map(Number);
+  return Date.UTC(year, month - 1, day, hour, minute);
+}
+
+export function shiftsOverlap(shiftA, shiftB) {
+  const startA = toEpochMs(shiftA.shift_date, shiftA.start_time);
+  const endA = startA + Number(shiftA.duration_minutes) * 60 * 1000;
+  const startB = toEpochMs(shiftB.shift_date, shiftB.start_time);
+  const endB = startB + Number(shiftB.duration_minutes) * 60 * 1000;
+  return startA < endB && startB < endA;
+}
+
+export function hasShiftEnded(shift, now = new Date()) {
+  const start = new Date(`${shift.shift_date}T${shift.start_time}:00`).getTime();
+  const end = start + Number(shift.duration_minutes) * 60 * 1000;
+  return end <= now.getTime();
+}

@@ -46,12 +46,24 @@
 | `created_by` | `INTEGER` | `NOT NULL`, `REFERENCES users(id)` | Coordinator who created it |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT NOW()` | Creation timestamp |
 
-*(Additional tables for signups, history, and alerts will be added in upcoming phases.)*
+### `signups`
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| `id` | `SERIAL` | `PRIMARY KEY` | Signup ID |
+| `shift_id` | `INTEGER` | `NOT NULL`, `REFERENCES shifts(id) ON DELETE CASCADE` | Signed-up shift |
+| `volunteer_id` | `INTEGER` | `NOT NULL`, `REFERENCES users(id) ON DELETE CASCADE` | Volunteer assigned |
+| `created_by` | `INTEGER` | `NOT NULL`, `REFERENCES users(id)` | Who created the signup (volunteer or coordinator) |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT NOW()` | Signup timestamp |
+| — | — | `UNIQUE (shift_id, volunteer_id)` | Prevents duplicate signups for the same shift |
+
+*(Additional tables for history and alerts will be added in Phase 9.)*
 
 ## Relationships
 - **One-to-many:** `users` -> `programs` (`programs.created_by` references `users.id`).
 - **One-to-many:** `programs` -> `shifts` (`shifts.program_id` references `programs.id`).
+- **One-to-many:** `shifts` -> `signups` (`signups.shift_id` references `shifts.id`).
 - **Many-to-many:** `users` <-> `programs` through `program_memberships`. A volunteer can belong to many programs, and a program can have many volunteer members.
+- **Many-to-many:** `users` <-> `shifts` through `signups`.
 
 ## Database vs. Application Constraints
 - **Database:** `email` uniqueness, valid `role` values, foreign keys, and `UNIQUE (program_id, volunteer_id)` are enforced in PostgreSQL.

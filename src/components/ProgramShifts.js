@@ -9,7 +9,8 @@ function getBadgeClass(fillState) {
   return "badge badge-closed";
 }
 
-export default function ProgramShifts({ programId, isCoordinator }) {
+export default function ProgramShifts({ programId, currentUser, members = [] }) {
+  const isCoordinator = currentUser.role === "coordinator";
   const [shifts, setShifts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -29,6 +30,8 @@ export default function ProgramShifts({ programId, isCoordinator }) {
     location: "",
     requiredHeadcount: 1,
   });
+
+  const [selectedVolunteerByShift, setSelectedVolunteerByShift] = useState({});
 
   async function loadShifts() {
     setLoading(true);
@@ -136,6 +139,60 @@ export default function ProgramShifts({ programId, isCoordinator }) {
     }
   }
 
+  async function handleCloseShift(shiftId) {
+    setError("");
+    try {
+      const res = await fetch(`/api/shifts/${shiftId}/close`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not close shift");
+        return;
+      }
+      await loadShifts();
+    } catch {
+      setError("Network error while closing shift");
+    }
+  }
+
+  async function handleSignup(shiftId, volunteerId) {
+    setError("");
+    try {
+      const body = volunteerId ? { volunteerId: Number(volunteerId) } : {};
+      const res = await fetch(`/api/shifts/${shiftId}/signups`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not sign up for shift");
+        return;
+      }
+      setSelectedVolunteerByShift((prev) => ({ ...prev, [shiftId]: "" }));
+      await loadShifts();
+    } catch {
+      setError("Network error while signing up");
+    }
+  }
+
+  async function handleCancelSignup(shiftId, volunteerId) {
+    setError("");
+    try {
+      const query = volunteerId ? `?volunteerId=${volunteerId}` : "";
+      const res = await fetch(`/api/shifts/${shiftId}/signups${query}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not cancel signup");
+        return;
+      }
+      await loadShifts();
+    } catch {
+      setError("Network error while cancelling signup");
+    }
+  }
+
   return (
     <section className="card">
       <h2>Shifts ({shifts.length})</h2>
@@ -211,130 +268,226 @@ export default function ProgramShifts({ programId, isCoordinator }) {
         <p className="subtitle">No shifts scheduled for this program yet.</p>
       ) : (
         <div className="shift-list">
-          {shifts.map((shift) => (
-            <div key={shift.id} className="shift-row">
-              {editingShiftId === shift.id ? (
-                <form onSubmit={handleSaveEdit} className="shift-form">
-                  <label className="field">
-                    <span>Date</span>
-                    <input
-                      type="date"
-                      value={editForm.shiftDate}
-                      onChange={(e) =>
-                        setEditForm({ ...editForm, shiftDate: e.target.value })
-                      }
-                      required
-                    />
-                  </label>
+          {shifts.map((shift) => {
+            const signups = shift.signups || [];
+            const signedUpIds = new Set(signups.map((s) => s.volunteer_id));
+            const isSelfSignedUp = signedUpIds.has(currentUser.id);
+            const availableMembers = members.filter((m) => !signedUpIds.has(m.id));
+            const selectedVol = selectedVolunteerByShift[shift.id] || "";
 
-                  <label className="field">
-                    <span>Start time</span>
-                    <input
-                      type="time"
-                      value={editForm.startTime}
-                      onChange={(e) =>
-                        setEditForm({ ...editForm, startTime: e.target.value })
-                      }
-                      required
-                    />
-                  </label>
+            return (
+              <div key={shift.id} className="shift-row">
+                {editingShiftId === shift.id ? (
+                  <form onSubmit={handleSaveEdit} className="shift-form">
+                    <label className="field">
+                      <span>Date</span>
+                      <input
+                        type="date"
+                        value={editForm.shiftDate}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, shiftDate: e.target.value })
+                        }
+                        required
+                      />
+                    </label>
 
-                  <label className="field">
-                    <span>Duration (min)</span>
-                    <input
-                      type="number"
-                      min={1}
-                      value={editForm.durationMinutes}
-                      onChange={(e) =>
-                        setEditForm({
-                          ...editForm,
-                          durationMinutes: e.target.value,
-                        })
-                      }
-                      required
-                    />
-                  </label>
+                    <label className="field">
+                      <span>Start time</span>
+                      <input
+                        type="time"
+                        value={editForm.startTime}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, startTime: e.target.value })
+                        }
+                        required
+                      />
+                    </label>
 
-                  <label className="field">
-                    <span>Location</span>
-                    <input
-                      type="text"
-                      value={editForm.location}
-                      onChange={(e) =>
-                        setEditForm({ ...editForm, location: e.target.value })
-                      }
-                      required
-                    />
-                  </label>
+                    <label className="field">
+                      <span>Duration (min)</span>
+                      <input
+                        type="number"
+                        min={1}
+                        value={editForm.durationMinutes}
+                        onChange={(e) =>
+                          setEditForm({
+                            ...editForm,
+                            durationMinutes: e.target.value,
+                          })
+                        }
+                        required
+                      />
+                    </label>
 
-                  <label className="field">
-                    <span>Volunteers needed</span>
-                    <input
-                      type="number"
-                      min={1}
-                      value={editForm.requiredHeadcount}
-                      onChange={(e) =>
-                        setEditForm({
-                          ...editForm,
-                          requiredHeadcount: e.target.value,
-                        })
-                      }
-                      required
-                    />
-                  </label>
+                    <label className="field">
+                      <span>Location</span>
+                      <input
+                        type="text"
+                        value={editForm.location}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, location: e.target.value })
+                        }
+                        required
+                      />
+                    </label>
 
-                  <div className="action-row shift-form-submit">
-                    <button type="submit" className="btn-primary">
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => setEditingShiftId(null)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <div className="shift-row-main">
-                  <div>
-                    <div className="title-row">
-                      <strong>
-                        {shift.shift_date} at {shift.start_time}
-                      </strong>
-                      <span className={getBadgeClass(shift.fill_state)}>
-                        {shift.fill_state}
-                      </span>
-                    </div>
-                    <p className="meta-text">
-                      {shift.location} · {shift.duration_minutes} min ·{" "}
-                      {shift.signup_count} / {shift.required_headcount} spots filled
-                    </p>
-                  </div>
+                    <label className="field">
+                      <span>Volunteers needed</span>
+                      <input
+                        type="number"
+                        min={1}
+                        value={editForm.requiredHeadcount}
+                        onChange={(e) =>
+                          setEditForm({
+                            ...editForm,
+                            requiredHeadcount: e.target.value,
+                          })
+                        }
+                        required
+                      />
+                    </label>
 
-                  {isCoordinator && !shift.is_closed && (
-                    <div className="action-row">
+                    <div className="action-row shift-form-submit">
+                      <button type="submit" className="btn-primary">
+                        Save
+                      </button>
                       <button
                         type="button"
                         className="btn-secondary"
-                        onClick={() => startEdit(shift)}
+                        onClick={() => setEditingShiftId(null)}
                       >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-danger-outline"
-                        onClick={() => handleDeleteShift(shift.id)}
-                      >
-                        Delete
+                        Cancel
                       </button>
                     </div>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
+                  </form>
+                ) : (
+                  <div className="shift-block">
+                    <div className="shift-row-main">
+                      <div>
+                        <div className="title-row">
+                          <strong>
+                            {shift.shift_date} at {shift.start_time}
+                          </strong>
+                          <span className={getBadgeClass(shift.fill_state)}>
+                            {shift.fill_state}
+                          </span>
+                        </div>
+                        <p className="meta-text">
+                          {shift.location} · {shift.duration_minutes} min ·{" "}
+                          {shift.signup_count} / {shift.required_headcount} spots filled
+                        </p>
+                      </div>
+
+                      <div className="action-row">
+                        {!isCoordinator && !shift.is_closed && isSelfSignedUp && (
+                          <button
+                            type="button"
+                            className="btn-danger-outline"
+                            onClick={() => handleCancelSignup(shift.id)}
+                          >
+                            Cancel Signup
+                          </button>
+                        )}
+                        {!isCoordinator &&
+                          !shift.is_closed &&
+                          !isSelfSignedUp &&
+                          shift.fill_state !== "Filled" && (
+                            <button
+                              type="button"
+                              className="btn-primary"
+                              onClick={() => handleSignup(shift.id)}
+                            >
+                              Sign Up
+                            </button>
+                          )}
+
+                        {isCoordinator && !shift.is_closed && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              onClick={() => startEdit(shift)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              onClick={() => handleCloseShift(shift.id)}
+                            >
+                              Close Shift
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-danger-outline"
+                              onClick={() => handleDeleteShift(shift.id)}
+                            >
+                              Delete
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {signups.length > 0 && (
+                      <div className="signup-roster">
+                        <span className="meta-text">Signed up: </span>
+                        {signups.map((s) => (
+                          <span key={s.volunteer_id} className="signup-chip">
+                            {s.name}
+                            {isCoordinator && !shift.is_closed && (
+                              <button
+                                type="button"
+                                className="chip-remove"
+                                title="Cancel volunteer signup"
+                                onClick={() =>
+                                  handleCancelSignup(shift.id, s.volunteer_id)
+                                }
+                              >
+                                ×
+                              </button>
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {isCoordinator &&
+                      !shift.is_closed &&
+                      shift.fill_state !== "Filled" &&
+                      availableMembers.length > 0 && (
+                        <div className="coordinator-signup-row">
+                          <select
+                            value={selectedVol}
+                            onChange={(e) =>
+                              setSelectedVolunteerByShift((prev) => ({
+                                ...prev,
+                                [shift.id]: e.target.value,
+                              }))
+                            }
+                          >
+                            <option value="">Assign a member...</option>
+                            {availableMembers.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.name}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            disabled={!selectedVol}
+                            onClick={() => handleSignup(shift.id, selectedVol)}
+                          >
+                            Sign Up Volunteer
+                          </button>
+                        </div>
+                      )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </section>

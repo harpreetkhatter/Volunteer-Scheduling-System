@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deriveFillState, validateShiftInput } from "../src/lib/shift-utils.js";
+import {
+  deriveFillState,
+  validateShiftInput,
+  shiftsOverlap,
+  hasShiftEnded,
+} from "../src/lib/shift-utils.js";
 
 test("deriveFillState computes Open, Partially Filled, Filled, and Closed", () => {
   assert.equal(
@@ -73,4 +78,47 @@ test("validateShiftInput rejects invalid fields", () => {
     }).ok,
     false
   );
+});
+
+test("shiftsOverlap detects overlapping, back-to-back, and separate shifts", () => {
+  const morning = {
+    shift_date: "2026-12-10",
+    start_time: "09:00",
+    duration_minutes: 120,
+  };
+  const overlapping = {
+    shift_date: "2026-12-10",
+    start_time: "10:30",
+    duration_minutes: 60,
+  };
+  const backToBack = {
+    shift_date: "2026-12-10",
+    start_time: "11:00",
+    duration_minutes: 60,
+  };
+  const nextDay = {
+    shift_date: "2026-12-11",
+    start_time: "09:00",
+    duration_minutes: 120,
+  };
+
+  assert.equal(shiftsOverlap(morning, overlapping), true);
+  assert.equal(shiftsOverlap(morning, backToBack), false);
+  assert.equal(shiftsOverlap(morning, nextDay), false);
+});
+
+test("hasShiftEnded checks whether shift end time has passed", () => {
+  const shift = {
+    shift_date: "2026-12-10",
+    start_time: "09:00",
+    duration_minutes: 120,
+  };
+
+  const beforeEnd = new Date("2026-12-10T10:30:00");
+  const atEnd = new Date("2026-12-10T11:00:00");
+  const afterEnd = new Date("2026-12-10T12:00:00");
+
+  assert.equal(hasShiftEnded(shift, beforeEnd), false);
+  assert.equal(hasShiftEnded(shift, atEnd), true);
+  assert.equal(hasShiftEnded(shift, afterEnd), true);
 });
