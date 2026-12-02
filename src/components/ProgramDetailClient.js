@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import ProgramShifts from "./ProgramShifts";
 
 export default function ProgramDetailClient({ programId, user }) {
   const isCoordinator = user.role === "coordinator";
@@ -285,12 +286,7 @@ export default function ProgramDetailClient({ programId, user }) {
         )}
       </section>
 
-      <section className="card">
-        <h2>Shifts</h2>
-        <p className="subtitle">
-          Shift creation and signups will appear here in Phase 4.
-        </p>
-      </section>
+      <ProgramShifts programId={programId} isCoordinator={isCoordinator} />
     </main>
   );
 }

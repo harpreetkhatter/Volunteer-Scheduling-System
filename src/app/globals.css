@@ -333,3 +333,56 @@ h3 {
 .btn-danger-outline:hover {
   background-color: #fef2f2;
 }
+
+.shift-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+  align-items: end;
+}
+
+.shift-form-submit {
+  display: flex;
+  align-items: flex-end;
+}
+
+.shift-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.shift-row {
+  padding: 12px 0;
+  border-top: 1px solid #f1f5f9;
+}
+
+.shift-row-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.badge-open {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
+.badge-partial {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.badge-filled {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.badge-closed {
+  background-color: #e2e8f0;
+  color: #475569;
+}
