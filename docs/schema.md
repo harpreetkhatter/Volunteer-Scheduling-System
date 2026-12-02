@@ -31,10 +31,26 @@
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT NOW()` | When volunteer was added |
 | — | — | `UNIQUE (program_id, volunteer_id)` | Prevents duplicate membership |
 
-*(Additional tables for shifts, signups, history, and alerts will be added in upcoming phases.)*
+### `shifts`
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| `id` | `SERIAL` | `PRIMARY KEY` | Shift ID |
+| `program_id` | `INTEGER` | `NOT NULL`, `REFERENCES programs(id) ON DELETE CASCADE` | Owning program |
+| `shift_date` | `DATE` | `NOT NULL` | Calendar date |
+| `start_time` | `TIME` | `NOT NULL` | Local start time |
+| `duration_minutes` | `INTEGER` | `NOT NULL`, `CHECK (duration_minutes > 0)` | Length in minutes |
+| `location` | `TEXT` | `NOT NULL` | Shift venue |
+| `required_headcount` | `INTEGER` | `NOT NULL`, `CHECK (required_headcount > 0)` | Target volunteer count |
+| `is_closed` | `BOOLEAN` | `NOT NULL`, `DEFAULT FALSE` | Closed lock flag |
+| `closed_at` | `TIMESTAMPTZ` | nullable | When shift was closed |
+| `created_by` | `INTEGER` | `NOT NULL`, `REFERENCES users(id)` | Coordinator who created it |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT NOW()` | Creation timestamp |
+
+*(Additional tables for signups, history, and alerts will be added in upcoming phases.)*
 
 ## Relationships
 - **One-to-many:** `users` -> `programs` (`programs.created_by` references `users.id`).
+- **One-to-many:** `programs` -> `shifts` (`shifts.program_id` references `programs.id`).
 - **Many-to-many:** `users` <-> `programs` through `program_memberships`. A volunteer can belong to many programs, and a program can have many volunteer members.
 
 ## Database vs. Application Constraints
