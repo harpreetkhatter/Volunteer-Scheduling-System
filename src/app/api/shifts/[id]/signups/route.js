@@ -196,6 +196,16 @@ export async function POST(request, { params }) {
       });
     }
 
+    // If a cancellation drops a Filled shift back to Open/Partially Filled, restore any dismissed alert
+    if (
+      oldState === "Filled" &&
+      (newState === "Open" || newState === "Partially Filled")
+    ) {
+      await client.query(`DELETE FROM alert_dismissals WHERE shift_id = $1`, [
+        shiftId,
+      ]);
+    }
+
     await client.query("COMMIT");
 
     return NextResponse.json(
@@ -312,6 +322,16 @@ export async function DELETE(request, { params }) {
         oldState,
         newState,
       });
+    }
+
+    // If a cancellation drops a Filled shift back to Open/Partially Filled, restore any dismissed alert
+    if (
+      oldState === "Filled" &&
+      (newState === "Open" || newState === "Partially Filled")
+    ) {
+      await client.query(`DELETE FROM alert_dismissals WHERE shift_id = $1`, [
+        shiftId,
+      ]);
     }
 
     await client.query("COMMIT");

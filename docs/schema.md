@@ -71,6 +71,13 @@
 
 *(Protected by `trg_shift_history_immutable` trigger blocking `UPDATE` and `DELETE`.)*
 
+### `alert_dismissals`
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| `shift_id` | `INTEGER` | `PRIMARY KEY`, `REFERENCES shifts(id) ON DELETE CASCADE` | Dismissed shift |
+| `dismissed_by` | `INTEGER` | `NOT NULL`, `REFERENCES users(id)` | Coordinator who dismissed it |
+| `dismissed_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT NOW()` | Dismissal time |
+
 ## Relationships
 - **One-to-many:** `users` -> `programs` (`programs.created_by` references `users.id`).
 - **One-to-many:** `programs` -> `shifts` (`shifts.program_id` references `programs.id`).

@@ -620,3 +620,18 @@ h3 {
   border-radius: 6px;
   font-size: 0.9rem;
 }
+
+.nav-alert-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.alert-badge {
+  background-color: #dc2626;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+}

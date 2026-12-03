@@ -82,3 +82,9 @@ CREATE TRIGGER trg_shift_history_immutable
   BEFORE UPDATE OR DELETE ON shift_history
   FOR EACH ROW
   EXECUTE FUNCTION prevent_shift_history_mutation();
+
+CREATE TABLE IF NOT EXISTS alert_dismissals (
+  shift_id INTEGER PRIMARY KEY REFERENCES shifts(id) ON DELETE CASCADE,
+  dismissed_by INTEGER NOT NULL REFERENCES users(id),
+  dismissed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

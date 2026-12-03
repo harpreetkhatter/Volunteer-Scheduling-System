@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export default function Navbar({ user }) {
+export default function Navbar({ user, alertCount = 0 }) {
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -32,7 +32,14 @@ export default function Navbar({ user }) {
               <Link href="/">Dashboard</Link>
               <Link href="/programs">Programs</Link>
               <Link href="/shifts">Find Shifts</Link>
-              {user.role === "coordinator" && <Link href="/alerts">Alerts</Link>}
+              {user.role === "coordinator" && (
+                <Link href="/alerts" className="nav-alert-link">
+                  Alerts
+                  {alertCount > 0 && (
+                    <span className="alert-badge">{alertCount}</span>
+                  )}
+                </Link>
+              )}
               <span className="user-pill">
                 {user.name} ({user.role})
               </span>
