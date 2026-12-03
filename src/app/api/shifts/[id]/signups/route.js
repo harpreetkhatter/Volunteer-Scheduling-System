@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import pool from "@/lib/db";
 import { requireAuth } from "@/lib/auth";
 import { deriveFillState, shiftsOverlap } from "@/lib/shift-utils";
+import { recordHistoryEvent } from "@/lib/history";
 
 export async function POST(request, { params }) {
   const { user, response } = await requireAuth();
@@ -166,12 +167,34 @@ export async function POST(request, { params }) {
       [shiftId, volunteerId, user.id]
     );
 
+    const oldState = deriveFillState({
+      signupCount: currentCount,
+      requiredHeadcount: shift.required_headcount,
+      isClosed: false,
+    });
     const newCount = currentCount + 1;
     const newState = deriveFillState({
       signupCount: newCount,
       requiredHeadcount: shift.required_headcount,
       isClosed: false,
     });
+
+    await recordHistoryEvent(client, {
+      shiftId,
+      eventType: "signup",
+      actorId: user.id,
+      targetUserId: volunteerId,
+    });
+
+    if (oldState !== newState) {
+      await recordHistoryEvent(client, {
+        shiftId,
+        eventType: "fill_state_change",
+        actorId: user.id,
+        oldState,
+        newState,
+      });
+    }
 
     await client.query("COMMIT");
 
@@ -263,11 +286,33 @@ export async function DELETE(request, { params }) {
       [shiftId]
     );
     const newCount = countResult.rows[0].count;
+    const oldState = deriveFillState({
+      signupCount: newCount + 1,
+      requiredHeadcount: shift.required_headcount,
+      isClosed: false,
+    });
     const newState = deriveFillState({
       signupCount: newCount,
       requiredHeadcount: shift.required_headcount,
       isClosed: false,
     });
+
+    await recordHistoryEvent(client, {
+      shiftId,
+      eventType: "cancellation",
+      actorId: user.id,
+      targetUserId: volunteerId,
+    });
+
+    if (oldState !== newState) {
+      await recordHistoryEvent(client, {
+        shiftId,
+        eventType: "fill_state_change",
+        actorId: user.id,
+        oldState,
+        newState,
+      });
+    }
 
     await client.query("COMMIT");
 

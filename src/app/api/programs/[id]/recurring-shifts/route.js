@@ -3,6 +3,7 @@ import pool from "@/lib/db";
 import { requireCoordinator } from "@/lib/auth";
 import { validateShiftInput } from "@/lib/shift-utils";
 import { getMatchingDates } from "@/lib/recurring-utils";
+import { recordHistoryEvent } from "@/lib/history";
 
 export async function POST(request, { params }) {
   const { user, response } = await requireCoordinator();
@@ -121,7 +122,13 @@ export async function POST(request, { params }) {
             user.id,
           ]
         );
-        created.push(insertResult.rows[0]);
+        const createdShift = insertResult.rows[0];
+        await recordHistoryEvent(client, {
+          shiftId: createdShift.id,
+          eventType: "created",
+          actorId: user.id,
+        });
+        created.push(createdShift);
       }
 
       await client.query("COMMIT");

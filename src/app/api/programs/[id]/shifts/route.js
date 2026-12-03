@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import pool from "@/lib/db";
 import { requireAuth, requireCoordinator } from "@/lib/auth";
 import { deriveFillState, validateShiftInput } from "@/lib/shift-utils";
+import { recordHistoryEvent } from "@/lib/history";
 
 export async function GET(request, { params }) {
   const { user, response } = await requireAuth();
@@ -136,8 +137,15 @@ export async function POST(request, { params }) {
       ]
     );
 
+    const createdShift = result.rows[0];
+    await recordHistoryEvent(pool, {
+      shiftId: createdShift.id,
+      eventType: "created",
+      actorId: user.id,
+    });
+
     const shift = {
-      ...result.rows[0],
+      ...createdShift,
       signup_count: 0,
       fill_state: "Open",
     };

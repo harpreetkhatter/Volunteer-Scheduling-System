@@ -52,3 +52,33 @@ CREATE TABLE IF NOT EXISTS signups (
 
 CREATE INDEX IF NOT EXISTS idx_signups_volunteer
   ON signups (volunteer_id);
+
+CREATE TABLE IF NOT EXISTS shift_history (
+  id SERIAL PRIMARY KEY,
+  shift_id INTEGER NOT NULL REFERENCES shifts(id) ON DELETE CASCADE,
+  event_type TEXT NOT NULL CHECK (
+    event_type IN ('created', 'signup', 'cancellation', 'fill_state_change', 'note')
+  ),
+  actor_id INTEGER NOT NULL REFERENCES users(id),
+  target_user_id INTEGER REFERENCES users(id),
+  old_state TEXT,
+  new_state TEXT,
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_shift_history_shift
+  ON shift_history (shift_id, created_at ASC, id ASC);
+
+CREATE OR REPLACE FUNCTION prevent_shift_history_mutation()
+RETURNS TRIGGER AS $$
+BEGIN
+  RAISE EXCEPTION 'shift_history is immutable and cannot be modified or deleted';
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_shift_history_immutable ON shift_history;
+CREATE TRIGGER trg_shift_history_immutable
+  BEFORE UPDATE OR DELETE ON shift_history
+  FOR EACH ROW
+  EXECUTE FUNCTION prevent_shift_history_mutation();

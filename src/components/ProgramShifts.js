@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import RecurringScheduleForm from "./RecurringScheduleForm";
+import ShiftTimeline from "./ShiftTimeline";
 
 function getBadgeClass(fillState) {
   if (fillState === "Open") return "badge badge-open";
@@ -33,6 +34,7 @@ export default function ProgramShifts({ programId, currentUser, members = [] }) 
   });
 
   const [selectedVolunteerByShift, setSelectedVolunteerByShift] = useState({});
+  const [openTimelineShiftId, setOpenTimelineShiftId] = useState(null);
 
   async function loadShifts() {
     setLoading(true);
@@ -432,6 +434,20 @@ export default function ProgramShifts({ programId, currentUser, members = [] }) 
                             </button>
                           </>
                         )}
+
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() =>
+                            setOpenTimelineShiftId(
+                              openTimelineShiftId === shift.id ? null : shift.id
+                            )
+                          }
+                        >
+                          {openTimelineShiftId === shift.id
+                            ? "Hide Timeline"
+                            : "Timeline"}
+                        </button>
                       </div>
                     </div>
 
@@ -489,6 +505,13 @@ export default function ProgramShifts({ programId, currentUser, members = [] }) 
                           </button>
                         </div>
                       )}
+
+                    {openTimelineShiftId === shift.id && (
+                      <ShiftTimeline
+                        shiftId={shift.id}
+                        isCoordinator={isCoordinator}
+                      />
+                    )}
                   </div>
                 )}
               </div>

@@ -56,7 +56,20 @@
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT NOW()` | Signup timestamp |
 | — | — | `UNIQUE (shift_id, volunteer_id)` | Prevents duplicate signups for the same shift |
 
-*(Additional tables for history and alerts will be added in Phase 9.)*
+### `shift_history`
+| Column | Type | Constraints | Notes |
+|--------|------|-------------|-------|
+| `id` | `SERIAL` | `PRIMARY KEY` | Event ID |
+| `shift_id` | `INTEGER` | `NOT NULL`, `REFERENCES shifts(id) ON DELETE CASCADE` | Related shift |
+| `event_type` | `TEXT` | `NOT NULL`, `CHECK (...)` | `created`, `signup`, `cancellation`, `fill_state_change`, or `note` |
+| `actor_id` | `INTEGER` | `NOT NULL`, `REFERENCES users(id)` | User who triggered the event |
+| `target_user_id` | `INTEGER` | nullable, `REFERENCES users(id)` | Volunteer affected by signup/cancellation |
+| `old_state` | `TEXT` | nullable | Previous fill state |
+| `new_state` | `TEXT` | nullable | New fill state |
+| `note` | `TEXT` | nullable | Coordinator note |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL`, `DEFAULT NOW()` | Event timestamp |
+
+*(Protected by `trg_shift_history_immutable` trigger blocking `UPDATE` and `DELETE`.)*
 
 ## Relationships
 - **One-to-many:** `users` -> `programs` (`programs.created_by` references `users.id`).
