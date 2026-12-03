@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import RecurringScheduleForm from "./RecurringScheduleForm";
 
 function getBadgeClass(fillState) {
   if (fillState === "Open") return "badge badge-open";
@@ -195,7 +196,12 @@ export default function ProgramShifts({ programId, currentUser, members = [] }) 
 
   return (
     <section className="card">
-      <h2>Shifts ({shifts.length})</h2>
+      <div className="page-header">
+        <h2>Shifts ({shifts.length})</h2>
+        {isCoordinator && (
+          <RecurringScheduleForm programId={programId} onGenerated={loadShifts} />
+        )}
+      </div>
 
       {error && <div className="error-banner">{error}</div>}
 

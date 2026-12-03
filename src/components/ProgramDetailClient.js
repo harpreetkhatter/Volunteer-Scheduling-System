@@ -236,7 +236,17 @@ export default function ProgramDetailClient({ programId, user }) {
       </section>
 
       <section className="card section-gap">
-        <h2>Volunteer Members ({members.length})</h2>
+        <div className="page-header">
+          <h2>Volunteer Members ({members.length})</h2>
+          {isCoordinator && (
+            <a
+              href={`/api/programs/${programId}/roster.csv`}
+              className="btn-secondary"
+            >
+              Export Roster CSV
+            </a>
+          )}
+        </div>
 
         {isCoordinator && (
           <form onSubmit={handleAddMember} className="inline-form">
