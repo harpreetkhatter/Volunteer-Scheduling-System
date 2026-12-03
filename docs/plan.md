@@ -1,25 +1,42 @@
 # Plan
 
-## Build Order
-1. **Phase 1 — Project & Database Setup:** Initialize Next.js App Router project, connect `pg` pool to Supabase PostgreSQL, verify `/api/health`.
-2. **Phase 2 — Database Schema & Auth:** Users table, coordinator/volunteer roles, password hashing, HTTP-only session cookies, server-side role checks, and Login/Signup UI.
-3. **Phase 3 — Program Management & Membership:** Programs CRUD, archive/restore without data loss, coordinator-managed volunteer membership, and `/programs` + `/programs/[id]` UI.
-4. **Phase 4 — Shifts & Derived Fill State:** Shifts inside programs with server-derived `Open`, `Partially Filled`, `Filled`, and `Closed` states.
-5. **Phase 5 — Signups & Lifecycle Rules:** Self/coordinator signups, duplicate & overlap prevention, closing past shifts, and signup/cancel/close UI.
-6. **Phase 6 — Server-Side Shift Discovery:** Search, filters, sorting, and pagination on `/api/shifts` and `/shifts`.
-7. **Phase 7 — Recurring Schedules & CSV Export:** Bulk weekly shift generation with holiday/duplicate skipping, plus program roster CSV export.
-8. **Phase 8 — Dashboard:** Weekly metrics, fill-state & program breakdowns, and 8-week signup chart on `/`.
-9. **Phase 9 — Immutable History & Understaffed Alerts:** Append-only shift timeline + 3-day understaffed alerts with dismiss and re-trigger on cancellation.
-10. **Phase 10 — Seed Data, Polish & Deployment:** Demo data, documentation, and `SUBMISSION.md`.
+## How the Project Was Divided
 
-## Why That Order
-- Auth and roles had to come first because every subsequent endpoint enforces coordinator vs. volunteer permissions on the server.
-- Programs and memberships preceded shifts because shifts belong to programs and volunteer visibility depends on membership.
-- History and alerts came after all state-changing actions existed so every transition (create, signup, cancel, close) could be logged cleanly in one pass.
+I built the application step by step in small tasks, matching the Git commit history:
 
-## Estimated vs. Actual
-- **Estimated:** ~12 hours across multiple focused sessions.
-- **Actual:** Built incrementally task-by-task with `next build --webpack` verified after every step.
+1. **Project setup and database connection (Completed)**
+   - Initialized the Next.js App Router project .
+   - Added `src/lib/db.js` to connect to Supabase PostgreSQL and `GET /api/health` to test the connection.
 
-## What We Cut
-- All optional stretch ideas (email reminders, waitlists, volunteer availability matching, check-in) were deliberately omitted to keep all 10 core requirements complete and well-tested.
+2. **Authentication and user roles (Completed)**
+   - Created the `users` table in `db/schema.sql` and `scripts/setup-db.js`.
+   - Added password hashing (`bcryptjs`) and HMAC-SHA256 signed cookies (`src/lib/session.js`, `src/lib/auth.js`).
+   - Added server-side role checks (`src/lib/permissions.js`) and `/login` and `/signup` pages.
+
+3. **Programs and membership (Completed)**
+   - Added `programs` and `program_memberships` tables.
+   - Built APIs and UI (`/programs`, `/programs/[id]`) for creating, editing, archiving, restoring programs, and adding/removing volunteers.
+
+4. **Shifts and signup rules (Completed)**
+   - Added `shifts` and `signups` tables.
+   - Built shift CRUD, derived fill-state calculation (`Open`, `Partially Filled`, `Filled`, `Closed`), overlap checks, duplicate prevention, and closing past shifts (`/api/shifts/[id]/close`).
+
+5. **Search, filters, sorting, and pagination (Completed)**
+   - Built server-side query parsing (`src/lib/shift-query.js`) and `GET /api/shifts` with text search, program/fill-state/date filters, sorting, pagination, and total match count.
+   - Built `/shifts` and `/my-signups` pages.
+
+6. **Recurring schedules and CSV export (Completed)**
+   - Added `src/lib/recurring-utils.js` and `POST /api/programs/[id]/recurring-shifts` to bulk-create weekly shifts while skipping holidays and existing shifts.
+   - Added `GET /api/programs/[id]/roster.csv` to export volunteer hours as CSV.
+
+7. **Dashboard and UI polish (Completed)**
+   - Added `src/lib/dashboard.js` and `/api/dashboard` for weekly stats, fill-state breakdown, program breakdown, and 8-week signup counts.
+   - Upgraded the layout to a sidebar + topbar shell (`AppShell`, `Sidebar`, `Topbar`) with dashboard charts (`ShiftDonutChart`, `SignupLineChart`) and dedicated pages (`/history`, `/volunteers`, `/recurring`, `/shifts/[id]`).
+
+8. **Activity history and understaffed alerts (Completed)**
+   - Added `shift_history` with immutability trigger (`trg_shift_history_immutable`) and coordinator notes.
+   - Added `alert_dismissals` and `/alerts` for shifts within 3 days that are still `Open` or `Partially Filled`, including restoring dismissed alerts when a cancellation drops a `Filled` shift back down.
+
+9. **Documentation and deployment (In progress)**
+   - **Completed:** Filled out `docs/` and deploy on Vercel. 
+   

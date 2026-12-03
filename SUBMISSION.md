@@ -3,12 +3,12 @@
 ## Links
 
 - **GitHub repository:** <https://github.com/harpreetkhatter/Volunteer-Scheduling-System>
-- **Live application:** <paste your deployed Vercel/Render URL here>
+- **Live application:** <https://volunteer-scheduling-system.vercel.app/>
 
 ## Notes for the reviewer
 
-- Demo data is seeded in the database with dates relative to the current date so weekly dashboard metrics, 8-week signup history, and 3-day understaffed alerts are populated immediately.
-- If hosted on a free tier that sleeps when idle, the first request may take up to a minute to wake.
+- You can sign in with the demo credentials below or create new coordinator and volunteer accounts on `/signup`.
+
 
 ## Demo credentials
 
@@ -49,7 +49,6 @@
 
 ## What would you do next, with another 12 hours?
 
-- Add end-to-end integration tests hitting a test PostgreSQL database for every API route.
 - Add automated shift reminder notifications and a waitlist for `Filled` shifts.
 - Add pagination to program shift lists and coordinator volunteer pickers for large organizations.
 
