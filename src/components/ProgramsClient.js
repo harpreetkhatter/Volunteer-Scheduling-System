@@ -194,14 +194,21 @@ export default function ProgramsClient({ user }) {
               <div className="program-card-footer">
                 <span
                   className="meta-text"
-                  style={{ display: "inline-flex", alignItems: "center", gap: 5 }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    whiteSpace: "nowrap",
+                  }}
                 >
-                  <Users size={14} />
-                  {program.member_count}{" "}
-                  {program.member_count === 1 ? "volunteer" : "volunteers"}
+                  <Users size={14} style={{ flexShrink: 0 }} />
+                  <span>
+                    {program.member_count}{" "}
+                    {program.member_count === 1 ? "volunteer" : "volunteers"}
+                  </span>
                 </span>
 
-                <div className="action-row">
+                <div className="action-row" style={{ flexWrap: "nowrap" }}>
                   <Button
                     variant="secondary"
                     size="sm"

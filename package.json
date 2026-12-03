@@ -7,9 +7,7 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "test": "node --test",
-    "db:setup": "node --env-file=.env scripts/setup-db.js",
-    "db:seed": "node --env-file=.env scripts/seed.js"
+    "db:setup": "node --env-file=.env scripts/setup-db.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
