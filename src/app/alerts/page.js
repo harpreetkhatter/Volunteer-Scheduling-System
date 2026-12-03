@@ -7,9 +7,6 @@ export default async function AlertsPage() {
   if (!user) {
     redirect("/login");
   }
-  if (user.role !== "coordinator") {
-    redirect("/");
-  }
 
-  return <AlertsClient />;
+  return <AlertsClient userRole={user.role} />;
 }

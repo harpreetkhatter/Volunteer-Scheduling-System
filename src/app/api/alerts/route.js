@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { requireCoordinator } from "@/lib/auth";
+import { requireAuth } from "@/lib/auth";
 import { getUnderstaffedAlerts } from "@/lib/alerts";
 
 export async function GET() {
-  const { response } = await requireCoordinator();
+  const { user, response } = await requireAuth();
   if (response) return response;
 
   try {
-    const alerts = await getUnderstaffedAlerts();
+    const alerts = await getUnderstaffedAlerts(user);
     return NextResponse.json({ alerts, count: alerts.length });
   } catch (error) {
     console.error("Failed to load alerts:", error.message);

@@ -1,6 +1,10 @@
 import Link from "next/link";
+import CoordinatorDashboard from "@/components/dashboard/CoordinatorDashboard";
+import VolunteerDashboard from "@/components/dashboard/VolunteerDashboard";
+import { getUnderstaffedAlerts } from "@/lib/alerts";
 import { getCurrentUser } from "@/lib/auth";
 import { getDashboardData } from "@/lib/dashboard";
+import pool from "@/lib/db";
 
 export default async function HomePage() {
   const user = await getCurrentUser();
@@ -8,12 +12,12 @@ export default async function HomePage() {
   if (!user) {
     return (
       <main className="container">
-        <div className="card">
-          <h1>Volunteer Scheduling System</h1>
+        <div className="card auth-card" style={{ maxWidth: 520, textAlign: "center" }}>
+          <h1>VolunteerHub</h1>
           <p className="subtitle">
-            Sign in to view your volunteer programs, sign up for shifts, or manage schedules.
+            Coordinate programs, publish shifts, and keep every community event staffed without spreadsheets.
           </p>
-          <div className="action-row">
+          <div className="action-row" style={{ justifyContent: "center" }}>
             <Link href="/login" className="btn-primary">
               Sign in
             </Link>
@@ -26,126 +30,91 @@ export default async function HomePage() {
     );
   }
 
-  const data = await getDashboardData(user);
-  const maxWeekly = Math.max(
-    1,
-    ...data.weeklySignups.map((w) => w.signup_count)
-  );
+  if (user.role === "coordinator") {
+    const [data, understaffedShifts] = await Promise.all([
+      getDashboardData(user),
+      getUnderstaffedAlerts(user),
+    ]);
+
+    return (
+      <CoordinatorDashboard
+        user={user}
+        data={data}
+        understaffedShifts={understaffedShifts}
+      />
+    );
+  }
+
+  const [programsRes, upcomingRes, availableRes, totalSignupsRes] =
+    await Promise.all([
+      pool.query(
+        `SELECT p.id, p.name, p.description, COUNT(s.id)::int AS shift_count
+         FROM programs p
+         INNER JOIN program_memberships pm
+           ON pm.program_id = p.id AND pm.volunteer_id = $1
+         LEFT JOIN shifts s ON s.program_id = p.id
+         WHERE p.is_archived = FALSE
+         GROUP BY p.id
+         ORDER BY p.name ASC`,
+        [user.id]
+      ),
+      pool.query(
+        `SELECT s.id, s.program_id, p.name AS program_name,
+                TO_CHAR(s.shift_date, 'YYYY-MM-DD') AS shift_date,
+                TO_CHAR(s.start_time, 'HH24:MI') AS start_time,
+                s.duration_minutes, s.location, s.required_headcount,
+                COUNT(su_all.id)::int AS signup_count,
+                CASE
+                  WHEN s.is_closed THEN 'Closed'
+                  WHEN COUNT(su_all.id) = 0 THEN 'Open'
+                  WHEN COUNT(su_all.id) < s.required_headcount THEN 'Partially Filled'
+                  ELSE 'Filled'
+                END AS fill_state
+         FROM signups su_self
+         INNER JOIN shifts s ON s.id = su_self.shift_id
+         INNER JOIN programs p ON p.id = s.program_id
+         LEFT JOIN signups su_all ON su_all.shift_id = s.id
+         WHERE su_self.volunteer_id = $1
+           AND p.is_archived = FALSE
+           AND s.is_closed = FALSE
+           AND s.shift_date >= CURRENT_DATE
+         GROUP BY s.id, p.name
+         ORDER BY s.shift_date ASC, s.start_time ASC`,
+        [user.id]
+      ),
+      pool.query(
+        `SELECT s.id
+         FROM shifts s
+         INNER JOIN programs p ON p.id = s.program_id
+         INNER JOIN program_memberships pm
+           ON pm.program_id = p.id AND pm.volunteer_id = $1
+         LEFT JOIN signups su ON su.shift_id = s.id
+         WHERE p.is_archived = FALSE
+           AND s.is_closed = FALSE
+           AND s.shift_date >= CURRENT_DATE
+           AND NOT EXISTS (
+             SELECT 1 FROM signups su2
+             WHERE su2.shift_id = s.id AND su2.volunteer_id = $1
+           )
+         GROUP BY s.id
+         HAVING COUNT(su.id) < s.required_headcount`,
+        [user.id]
+      ),
+      pool.query(
+        `SELECT COUNT(*)::int AS total_signups
+         FROM signups
+         WHERE volunteer_id = $1`,
+        [user.id]
+      ),
+    ]);
 
   return (
-    <main className="container">
-      <div className="page-header">
-        <div>
-          <h1>Dashboard</h1>
-          <p className="subtitle">
-            Welcome back, <strong>{user.name}</strong> ({user.role}).
-          </p>
-        </div>
-        <div className="action-row">
-          <Link href="/programs" className="btn-secondary">
-            Programs
-          </Link>
-          <Link href="/shifts" className="btn-primary">
-            Find Shifts
-          </Link>
-        </div>
-      </div>
-
-      <section className="stats-grid section-gap">
-        <div className="card stat-card">
-          <span className="meta-text">Shifts this week</span>
-          <strong className="stat-value">{data.headline.shiftsThisWeek}</strong>
-        </div>
-        <div className="card stat-card">
-          <span className="meta-text">Open shifts this week</span>
-          <strong className="stat-value">
-            {data.headline.openShiftsThisWeek}
-          </strong>
-        </div>
-        <div className="card stat-card">
-          <span className="meta-text">Signups this week</span>
-          <strong className="stat-value">
-            {data.headline.signupsThisWeek}
-          </strong>
-        </div>
-        <div className="card stat-card">
-          <span className="meta-text">Closed this week</span>
-          <strong className="stat-value">{data.headline.closedThisWeek}</strong>
-        </div>
-      </section>
-
-      <div className="dashboard-two-col section-gap">
-        <section className="card">
-          <h2>Shifts by Fill State</h2>
-          <div className="breakdown-list">
-            {Object.entries(data.byFillState).map(([state, count]) => (
-              <div key={state} className="breakdown-row">
-                <span>{state}</span>
-                <strong>{count}</strong>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="card">
-          <h2>Signups (Last 8 Weeks)</h2>
-          <div className="bar-chart">
-            {data.weeklySignups.map((week) => {
-              const heightPct = Math.round((week.signup_count / maxWeekly) * 100);
-              return (
-                <div key={week.week_label} className="bar-col">
-                  <span className="bar-count">{week.signup_count}</span>
-                  <div className="bar-track">
-                    <div
-                      className="bar-fill"
-                      style={{ height: `${heightPct}%` }}
-                    />
-                  </div>
-                  <span className="bar-label">{week.week_label}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      </div>
-
-      <section className="card">
-        <h2>Shifts by Program</h2>
-        {data.byProgram.length === 0 ? (
-          <p className="subtitle">No active programs to display.</p>
-        ) : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Program</th>
-                  <th>Total</th>
-                  <th>Open</th>
-                  <th>Partially Filled</th>
-                  <th>Filled</th>
-                  <th>Closed</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.byProgram.map((row) => (
-                  <tr key={row.program_id}>
-                    <td>
-                      <Link href={`/programs/${row.program_id}`}>
-                        {row.program_name}
-                      </Link>
-                    </td>
-                    <td>{row.total_shifts}</td>
-                    <td>{row.open_count}</td>
-                    <td>{row.partial_count}</td>
-                    <td>{row.filled_count}</td>
-                    <td>{row.closed_count}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    </main>
+    <VolunteerDashboard
+      user={user}
+      programs={programsRes.rows}
+      upcomingShifts={upcomingRes.rows}
+      availableShifts={availableRes.rows}
+      totalSignups={totalSignupsRes.rows[0]?.total_signups ?? 0}
+    />
   );
 }

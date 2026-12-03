@@ -1,6 +1,15 @@
 import pool from "@/lib/db";
 
-export async function getUnderstaffedAlerts() {
+export async function getUnderstaffedAlerts(user = null) {
+  const isCoordinator = !user || user.role === "coordinator";
+  const params = isCoordinator ? [] : [user.id];
+  const membershipFilter = isCoordinator
+    ? ""
+    : `AND EXISTS (
+         SELECT 1 FROM program_memberships pm
+         WHERE pm.program_id = p.id AND pm.volunteer_id = $1
+       )`;
+
   const result = await pool.query(
     `SELECT s.id,
             s.program_id,
@@ -24,17 +33,19 @@ export async function getUnderstaffedAlerts() {
        AND s.shift_date >= CURRENT_DATE
        AND s.shift_date <= (CURRENT_DATE + INTERVAL '3 days')::date
        AND ad.shift_id IS NULL
+       ${membershipFilter}
      GROUP BY s.id, p.name
      HAVING COUNT(su.id) < s.required_headcount
-     ORDER BY s.shift_date ASC, s.start_time ASC`
+     ORDER BY s.shift_date ASC, s.start_time ASC`,
+    params
   );
 
   return result.rows;
 }
 
-export async function getUnderstaffedAlertCount() {
+export async function getUnderstaffedAlertCount(user = null) {
   try {
-    const alerts = await getUnderstaffedAlerts();
+    const alerts = await getUnderstaffedAlerts(user);
     return alerts.length;
   } catch {
     return 0;
