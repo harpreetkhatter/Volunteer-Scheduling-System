@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { HeartHandshake, LogIn } from "lucide-react";
+import Button from "@/components/ui/Button";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -14,13 +16,18 @@ export default function LoginPage() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
-    setLoading(true);
 
+    if (!email.trim() || !password) {
+      setError("Please enter your email and password.");
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
 
       const data = await res.json();
@@ -39,10 +46,29 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="container">
-      <div className="card auth-card">
-        <h1>Sign in</h1>
-        <p className="subtitle">Sign in with your email and password.</p>
+    <main
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 20,
+      }}
+    >
+      <div className="vh-card" style={{ width: "100%", maxWidth: 420, padding: "28px 26px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
+          <span className="sidebar-logo">
+            <HeartHandshake size={18} />
+          </span>
+          <span style={{ fontWeight: 700, fontSize: "1.1rem", color: "var(--text-primary)" }}>
+            VolunteerHub
+          </span>
+        </div>
+
+        <h1 style={{ fontSize: "1.35rem", marginBottom: 4 }}>Welcome back</h1>
+        <p className="subtitle" style={{ marginBottom: 20 }}>
+          Sign in with your email and password to continue.
+        </p>
 
         {error && <div className="error-banner">{error}</div>}
 
@@ -69,13 +95,14 @@ export default function LoginPage() {
             />
           </label>
 
-          <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? "Signing in..." : "Sign in"}
-          </button>
+          <Button type="submit" variant="primary" loading={loading} style={{ width: "100%", marginTop: 4 }}>
+            <LogIn size={16} />
+            Login
+          </Button>
         </form>
 
-        <p className="auth-footer">
-          Need an account? <Link href="/signup">Sign up</Link>
+        <p className="auth-footer" style={{ textAlign: "center" }}>
+          Need an account? <Link href="/signup">Register here</Link>
         </p>
       </div>
     </main>

@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { HeartHandshake, UserPlus } from "lucide-react";
+import Button from "@/components/ui/Button";
 
 export default function SignupPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [role, setRole] = useState("volunteer");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -16,18 +19,36 @@ export default function SignupPage() {
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
-    setLoading(true);
 
+    if (!name.trim()) {
+      setError("Full name is required.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setLoading(true);
     try {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, role }),
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          role,
+        }),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Sign up failed");
+        setError(data.error || "Registration failed");
         return;
       }
 
@@ -41,10 +62,29 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="container">
-      <div className="card auth-card">
-        <h1>Create an account</h1>
-        <p className="subtitle">Join as a volunteer or coordinator.</p>
+    <main
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 20,
+      }}
+    >
+      <div className="vh-card" style={{ width: "100%", maxWidth: 440, padding: "28px 26px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
+          <span className="sidebar-logo">
+            <HeartHandshake size={18} />
+          </span>
+          <span style={{ fontWeight: 700, fontSize: "1.1rem", color: "var(--text-primary)" }}>
+            VolunteerHub
+          </span>
+        </div>
+
+        <h1 style={{ fontSize: "1.35rem", marginBottom: 4 }}>Create an account</h1>
+        <p className="subtitle" style={{ marginBottom: 20 }}>
+          Join VolunteerHub as a volunteer or coordinator.
+        </p>
 
         {error && <div className="error-banner">{error}</div>}
 
@@ -84,6 +124,18 @@ export default function SignupPage() {
           </label>
 
           <label className="field">
+            <span>Confirm password</span>
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Re-enter your password"
+              minLength={6}
+              required
+            />
+          </label>
+
+          <label className="field">
             <span>Role</span>
             <select value={role} onChange={(e) => setRole(e.target.value)}>
               <option value="volunteer">Volunteer</option>
@@ -91,12 +143,13 @@ export default function SignupPage() {
             </select>
           </label>
 
-          <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? "Creating account..." : "Create account"}
-          </button>
+          <Button type="submit" variant="primary" loading={loading} style={{ width: "100%", marginTop: 4 }}>
+            <UserPlus size={16} />
+            Register
+          </Button>
         </form>
 
-        <p className="auth-footer">
+        <p className="auth-footer" style={{ textAlign: "center" }}>
           Already have an account? <Link href="/login">Sign in</Link>
         </p>
       </div>

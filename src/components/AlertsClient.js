@@ -117,9 +117,9 @@ export default function AlertsClient({ userRole = "volunteer" }) {
                     <Button
                       variant="secondary"
                       size="sm"
-                      href={`/programs/${shift.program_id}`}
+                      href={`/shifts/${shift.id}`}
                     >
-                      View Program
+                      View Shift
                     </Button>
                     {isCoordinator && (
                       <Button

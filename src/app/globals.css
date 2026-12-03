@@ -1494,3 +1494,19 @@ h3 {
     display: none;
   }
 }
+
+.shifts-mobile-cards {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .shifts-desktop-table {
+    display: none;
+  }
+
+  .shifts-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+}

@@ -347,7 +347,7 @@ export default function CoordinatorDashboard({
                     <Button
                       variant="secondary"
                       size="sm"
-                      href={`/programs/${shift.program_id}`}
+                      href={`/shifts/${shift.id}`}
                     >
                       View details
                     </Button>
