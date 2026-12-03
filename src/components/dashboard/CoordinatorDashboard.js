@@ -129,11 +129,11 @@ export default function CoordinatorDashboard({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          shift_date: shiftDate,
-          start_time: startTime,
-          duration_minutes: Number(durationMinutes),
+          shiftDate,
+          startTime,
+          durationMinutes: Number(durationMinutes),
           location: location.trim(),
-          required_headcount: Number(requiredHeadcount),
+          requiredHeadcount: Number(requiredHeadcount),
         }),
       });
       const json = await res.json();

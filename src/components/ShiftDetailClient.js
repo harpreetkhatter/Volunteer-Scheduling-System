@@ -21,6 +21,7 @@ import Card from "@/components/ui/Card";
 import Modal from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 import ShiftTimeline from "@/components/ShiftTimeline";
+import { hasShiftEnded } from "@/lib/shift-utils";
 
 export default function ShiftDetailClient({
   user,
@@ -162,11 +163,11 @@ export default function ShiftDetailClient({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          shift_date: editDate,
-          start_time: editStartTime,
-          duration_minutes: Number(editDuration),
+          shiftDate: editDate,
+          startTime: editStartTime,
+          durationMinutes: Number(editDuration),
           location: editLocation.trim(),
-          required_headcount: Number(editHeadcount),
+          requiredHeadcount: Number(editHeadcount),
         }),
       });
       const data = await res.json();
@@ -291,22 +292,22 @@ export default function ShiftDetailClient({
                 )}
 
               {isCoordinator && !shift.is_closed && (
-                <>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setEditOpen(true)}
-                  >
-                    <Pencil size={14} /> Edit
-                  </Button>
-                  <Button
-                    variant="peach"
-                    size="sm"
-                    onClick={() => setConfirmClose(true)}
-                  >
-                    <Lock size={14} /> Close Shift
-                  </Button>
-                </>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setEditOpen(true)}
+                >
+                  <Pencil size={14} /> Edit
+                </Button>
+              )}
+              {isCoordinator && !shift.is_closed && hasShiftEnded(shift) && (
+                <Button
+                  variant="peach"
+                  size="sm"
+                  onClick={() => setConfirmClose(true)}
+                >
+                  <Lock size={14} /> Close Shift
+                </Button>
               )}
               {isCoordinator && (
                 <Button

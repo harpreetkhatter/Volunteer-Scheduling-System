@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useToast } from "@/components/ui/Toast";
+import { hasShiftEnded } from "@/lib/shift-utils";
 import RecurringScheduleForm from "./RecurringScheduleForm";
 import ShiftTimeline from "./ShiftTimeline";
 
@@ -13,6 +15,7 @@ function getBadgeClass(fillState) {
 
 export default function ProgramShifts({ programId, currentUser, members = [] }) {
   const isCoordinator = currentUser.role === "coordinator";
+  const { showToast } = useToast();
   const [shifts, setShifts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -133,12 +136,17 @@ export default function ProgramShifts({ programId, currentUser, members = [] }) 
       const res = await fetch(`/api/shifts/${shiftId}`, { method: "DELETE" });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Could not delete shift");
+        const msg = data.error || "Could not delete shift";
+        setError(msg);
+        showToast(msg, "error");
         return;
       }
+      showToast("Shift deleted.", "success");
       await loadShifts();
     } catch {
-      setError("Network error while deleting shift");
+      const msg = "Network error while deleting shift";
+      setError(msg);
+      showToast(msg, "error");
     }
   }
 
@@ -148,12 +156,17 @@ export default function ProgramShifts({ programId, currentUser, members = [] }) 
       const res = await fetch(`/api/shifts/${shiftId}/close`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Could not close shift");
+        const msg = data.error || "Could not close shift";
+        setError(msg);
+        showToast(msg, "error");
         return;
       }
+      showToast("Shift closed.", "success");
       await loadShifts();
     } catch {
-      setError("Network error while closing shift");
+      const msg = "Network error while closing shift";
+      setError(msg);
+      showToast(msg, "error");
     }
   }
 
@@ -418,13 +431,15 @@ export default function ProgramShifts({ programId, currentUser, members = [] }) 
                             >
                               Edit
                             </button>
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              onClick={() => handleCloseShift(shift.id)}
-                            >
-                              Close Shift
-                            </button>
+                            {hasShiftEnded(shift) && (
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                onClick={() => handleCloseShift(shift.id)}
+                              >
+                                Close Shift
+                              </button>
+                            )}
                             <button
                               type="button"
                               className="btn-danger-outline"

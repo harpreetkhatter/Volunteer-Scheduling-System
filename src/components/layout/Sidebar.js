@@ -19,12 +19,12 @@ const MAIN_LINKS = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/programs", label: "Programs", icon: FolderKanban },
   { href: "/shifts", label: "All Shifts", icon: CalendarDays },
-  { href: "/my-signups", label: "My Signups", icon: ClipboardCheck },
+  { href: "/my-signups", label: "My Signups", icon: ClipboardCheck, volunteerOnly: true },
   { href: "/alerts", label: "Alerts", icon: Bell },
-  { href: "/history", label: "Activity History", icon: History },
 ];
 
 const COORDINATOR_LINKS = [
+  { href: "/history", label: "Activity History", icon: History },
   { href: "/volunteers", label: "Manage Volunteers", icon: Users },
   { href: "/recurring", label: "Recurring Schedule", icon: CalendarRange },
 ];
@@ -76,7 +76,9 @@ export default function Sidebar({ user, alertCount = 0, isOpen, onClose }) {
         </div>
 
         <nav className="sidebar-nav" aria-label="Main navigation">
-          {MAIN_LINKS.map((item) => {
+          {MAIN_LINKS.filter(
+            (item) => !item.volunteerOnly || user.role === "volunteer"
+          ).map((item) => {
             const Icon = item.icon;
             const active = isLinkActive(pathname, item.href);
             const showAlertBadge =

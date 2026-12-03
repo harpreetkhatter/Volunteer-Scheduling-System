@@ -73,6 +73,9 @@ CREATE INDEX IF NOT EXISTS idx_shift_history_shift
 CREATE OR REPLACE FUNCTION prevent_shift_history_mutation()
 RETURNS TRIGGER AS $$
 BEGIN
+  IF TG_OP = 'DELETE' AND NOT EXISTS (SELECT 1 FROM shifts WHERE id = OLD.shift_id) THEN
+    RETURN OLD;
+  END IF;
   RAISE EXCEPTION 'shift_history is immutable and cannot be modified or deleted';
 END;
 $$ LANGUAGE plpgsql;
